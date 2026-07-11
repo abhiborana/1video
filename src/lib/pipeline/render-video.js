@@ -1,6 +1,7 @@
 import "server-only";
 
 import { ASPECT_RATIOS, FPS } from "@/lib/constants";
+import { logPipeline } from "@/lib/logging/pipeline-logger";
 import {
   buildRenderScenes,
   preparePublicAssets,
@@ -22,6 +23,8 @@ const COMPOSITION_ID = "FacelessVideo";
 export async function renderVideo(projectId) {
   await updateProject(projectId, { status: "rendering" });
 
+  await logPipeline(projectId, { step: "rendering", message: "Starting video render" });
+
   const project = await readProject(projectId);
   await preparePublicAssets(projectId);
 
@@ -40,7 +43,14 @@ export async function renderVideo(projectId) {
   };
 
   const entryPoint = path.join(process.cwd(), "src", "remotion", "index.js");
+  const bundleStartedAt = performance.now();
   const serveUrl = await bundle({ entryPoint });
+
+  await logPipeline(projectId, {
+    step: "rendering",
+    message: "Remotion bundle complete",
+    meta: { durationMs: Math.round(performance.now() - bundleStartedAt) },
+  });
 
   const composition = await selectComposition({
     serveUrl,
@@ -51,12 +61,19 @@ export async function renderVideo(projectId) {
   const outputPath = getOutputPath(projectId);
   await mkdir(path.dirname(outputPath), { recursive: true });
 
+  const renderStartedAt = performance.now();
   await renderMedia({
     composition,
     serveUrl,
     codec: "h264",
     outputLocation: outputPath,
     inputProps,
+  });
+
+  await logPipeline(projectId, {
+    step: "rendering",
+    message: "Remotion render complete",
+    meta: { durationMs: Math.round(performance.now() - renderStartedAt) },
   });
 
   const publicPath = getPublicVideoPath(projectId);
@@ -66,6 +83,12 @@ export async function renderVideo(projectId) {
   await updateProject(projectId, {
     status: "completed",
     videoUrl: `/videos/${projectId}.mp4`,
+  });
+
+  await logPipeline(projectId, {
+    step: "completed",
+    message: "Video saved",
+    meta: { outputPath: publicPath },
   });
 
   return publicPath;

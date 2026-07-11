@@ -3,6 +3,7 @@ import "server-only";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { nanoid } from "nanoid";
+import { createEmptyUsageSummary } from "@/lib/constants";
 
 const DATA_ROOT = path.join(process.cwd(), "data", "projects");
 
@@ -12,6 +13,14 @@ function getProjectDir(projectId) {
 
 function getProjectFilePath(projectId) {
   return path.join(getProjectDir(projectId), "project.json");
+}
+
+export function getUsagePath(projectId) {
+  return path.join(getProjectDir(projectId), "usage.json");
+}
+
+export function getLogPath(projectId) {
+  return path.join(getProjectDir(projectId), "pipeline.log.jsonl");
 }
 
 export function getSceneDir(projectId, sceneIndex) {
@@ -70,12 +79,17 @@ export async function createProject({ prompt, aspectRatio, showWatermark = true 
     failedStep: null,
     scenes: [],
     videoUrl: null,
+    usageSummary: createEmptyUsageSummary(),
     createdAt: now,
     updatedAt: now,
   };
 
   await ensureDir(getProjectDir(id));
   await writeProject(project);
+
+  const { initUsage } = await import("@/lib/usage/usage-store");
+  await initUsage(id);
+
   return project;
 }
 

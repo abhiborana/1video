@@ -2,6 +2,7 @@ import "server-only";
 
 import { writeFile } from "node:fs/promises";
 import { FPS } from "@/lib/constants";
+import { logPipeline } from "@/lib/logging/pipeline-logger";
 import { getCaptionsPath, getSceneDir, readProject } from "@/lib/storage/project-store";
 
 function splitWords(text) {
@@ -9,6 +10,8 @@ function splitWords(text) {
 }
 
 export async function buildCaptions(projectId) {
+  await logPipeline(projectId, { step: "captions", message: "Building captions" });
+
   const project = await readProject(projectId);
   const captions = [];
   let offsetMs = 0;
@@ -42,6 +45,13 @@ export async function buildCaptions(projectId) {
   }
 
   await writeFile(getCaptionsPath(projectId), JSON.stringify(captions, null, 2), "utf8");
+
+  await logPipeline(projectId, {
+    step: "captions",
+    message: `Captions built (${captions.length} tokens, ${project.scenes.length} scenes)`,
+    meta: { captionCount: captions.length, sceneCount: project.scenes.length },
+  });
+
   return captions;
 }
 

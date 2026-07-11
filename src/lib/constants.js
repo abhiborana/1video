@@ -9,6 +9,37 @@ export const AI_MODELS = {
   imageQuality: "medium",
 };
 
+/** Local cost estimates (USD) — tune to match OpenAI pricing; not exact billing. */
+export const AI_PRICING = {
+  "gpt-5.4-nano": {
+    type: "language",
+    inputPer1M: 0.1,
+    outputPer1M: 0.4,
+  },
+  "gpt-image-1-mini": {
+    type: "image",
+    perImage: 0.02,
+    inputPer1M: 2.0,
+    outputPer1M: 0,
+  },
+  "gpt-4o-mini-tts": {
+    type: "speech",
+    per1MChars: 12.0,
+  },
+};
+
+export function createEmptyUsageSummary() {
+  return {
+    inputTokens: 0,
+    outputTokens: 0,
+    totalTokens: 0,
+    inputCharacters: 0,
+    imagesGenerated: 0,
+    costUsd: 0,
+    estimatedCostUsd: 0,
+  };
+}
+
 export const ASSET_BATCH_SIZE = 4;
 export const ASSET_BATCH_DELAY_MS = 1500;
 

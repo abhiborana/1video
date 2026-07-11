@@ -2,6 +2,7 @@ import "server-only";
 
 import { ASPECT_RATIOS, AI_MODELS } from "@/lib/constants";
 import { scriptSchema } from "@/lib/schemas/script";
+import { normalizeLanguageUsage } from "@/lib/usage/usage-utils";
 import { openai } from "@ai-sdk/openai";
 import { generateObject } from "ai";
 
@@ -36,8 +37,9 @@ Other rules:
 
 export async function generateScript({ prompt, aspectRatio }) {
   const config = ASPECT_RATIOS[aspectRatio];
+  const startedAt = performance.now();
 
-  const { object: scenes } = await generateObject({
+  const result = await generateObject({
     model: openai(AI_MODELS.script),
     output: "array",
     schema: scriptSchema,
@@ -51,5 +53,10 @@ Create a complete multi-scene script array. Total target ~${config.idealDuration
 Before returning, validate: every scene has exactly one point and one image concept. Split any merged list items into separate scenes.`,
   });
 
-  return scenes;
+  return {
+    scenes: result.object,
+    usage: normalizeLanguageUsage(result.usage),
+    model: AI_MODELS.script,
+    durationMs: Math.round(performance.now() - startedAt),
+  };
 }
