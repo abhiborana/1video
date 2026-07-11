@@ -12,17 +12,26 @@ function buildSystemPrompt(aspectRatio) {
 
 Apply the 80-20 rule ruthlessly: cut 80% of generic fluff and keep only the 20% that delivers value, curiosity, or emotional payoff.
 
-Rules:
+ATOMIC SCENE RULE (critical):
+- Return an array of scenes.
+- Each scene must contain EXACTLY ONE idea, fact, list point, claim, comparison, or story beat.
+- NEVER merge two list items, two tips, or two visual concepts into one scene.
+- Each scene maps to EXACTLY ONE imagePrompt — one visual idea only.
+- If the topic is a list (e.g. "10 tips", "5 facts"), create one scene per list item, plus hook/outro/CTA scenes as needed.
+- narration: 1-2 short sentences max. Fast, direct, punchy. No "In this video we will..." or "Welcome back". Speak directly to the viewer.
+- imagePrompt: cinematic, photorealistic or premium illustration. Faceless channel style — objects, environments, diagrams, silhouettes OK. NO visible faces, NO text/watermarks. Must visualize ONLY this scene's single point.
+- pointLabel: short label naming the single point (e.g. "Fact 2: Black hole size").
+- pointIndex: number for list items (1, 2, 3…); null for hook, CTA, and outro scenes.
+
+Other rules:
 - Write for ${aspectRatio} video format.
 - Target total runtime: ~${config.idealDurationSec}s (hard max ${config.maxDurationSec}s).
-- Each scene targetDurationSec must be ${config.minSceneSec}-${config.maxSceneSec} seconds when spoken at natural pace.
+- Each scene targetDurationSec: ${config.minSceneSec}-${config.maxSceneSec}s at fast spoken pace.
 - First scene MUST be sceneType "hook" — grab attention in under 5 seconds.
-- Include exactly 1-2 mid-video CTA scenes (cta_like, cta_comment, or cta_subscribe) woven naturally into the narrative — subtle, planned, not spammy.
+- Include exactly 1-2 mid-video CTA scenes (cta_like, cta_comment, or cta_subscribe) — subtle, planned, not spammy.
 - End with sceneType "outro" containing a soft subscribe CTA.
-- narration: short, punchy sentences. No "In this video we will..." or "Welcome back". Speak directly to the viewer.
-- imagePrompt: highly detailed, cinematic, photorealistic or premium illustration. Faceless channel style — objects, environments, diagrams, hands from behind, silhouettes OK. NO visible faces, NO text/watermarks in image.
-- Return enough scenes to fill the target duration without exceeding the max.
-- Every scene must advance the story or deliver a concrete insight.`;
+- Return enough scenes to fill target duration without exceeding max.
+- Before finalizing, verify no scene contains multiple numbered/list concepts.`;
 }
 
 export async function generateScript({ prompt, aspectRatio }) {
@@ -33,11 +42,13 @@ export async function generateScript({ prompt, aspectRatio }) {
     output: "array",
     schema: scriptSchema,
     schemaName: "VideoScene",
-    schemaDescription: "A single scene in a faceless YouTube video script",
+    schemaDescription: "A single scene with exactly one point and one image",
     system: buildSystemPrompt(aspectRatio),
     prompt: `Topic: ${prompt}
 
-Create a complete multi-scene script array. Total target ~${config.idealDurationSec}s, max ${config.maxDurationSec}s. Per-scene duration ${config.minSceneSec}-${config.maxSceneSec}s.`,
+Create a complete multi-scene script array. Total target ~${config.idealDurationSec}s, max ${config.maxDurationSec}s. Per-scene duration ${config.minSceneSec}-${config.maxSceneSec}s.
+
+Before returning, validate: every scene has exactly one point and one image concept. Split any merged list items into separate scenes.`,
   });
 
   return scenes;

@@ -13,7 +13,7 @@ export async function generateSceneImage({ imagePrompt, aspectRatio }) {
     size: config.imageSize,
     providerOptions: {
       openai: {
-        quality: "high",
+        quality: AI_MODELS.imageQuality,
       },
     },
   });

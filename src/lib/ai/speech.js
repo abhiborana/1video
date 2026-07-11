@@ -9,6 +9,7 @@ export async function generateSceneSpeech({ narration }) {
     model: openai.speech(AI_MODELS.speech),
     text: narration,
     voice: AI_MODELS.speechVoice,
+    speed: AI_MODELS.speechSpeed,
     outputFormat: "mp3",
   });
 

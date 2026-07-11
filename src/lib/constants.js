@@ -5,7 +5,12 @@ export const AI_MODELS = {
   image: "gpt-image-1-mini",
   speech: "gpt-4o-mini-tts",
   speechVoice: "alloy",
+  speechSpeed: 1.15,
+  imageQuality: "medium",
 };
+
+export const ASSET_BATCH_SIZE = 4;
+export const ASSET_BATCH_DELAY_MS = 1500;
 
 export const ASPECT_RATIOS = {
   "16:9": {
@@ -41,6 +46,7 @@ export const PROJECT_STATUSES = [
 
 export const SCENE_STATUSES = [
   "pending",
+  "processing",
   "image_done",
   "audio_done",
   "done",
