@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { DEFAULT_SUBTITLE_FONT, SUBTITLE_FONTS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useCallback, useEffect, useState } from "react";
 
@@ -67,6 +68,8 @@ export function Studio() {
   const [prompt, setPrompt] = useState("");
   const [aspectRatio, setAspectRatio] = useState("16:9");
   const [showWatermark, setShowWatermark] = useState(true);
+  const [showSubtitles, setShowSubtitles] = useState(true);
+  const [subtitleFont, setSubtitleFont] = useState(DEFAULT_SUBTITLE_FONT);
   const [submitting, setSubmitting] = useState(false);
   const [project, setProject] = useState(null);
   const [error, setError] = useState(null);
@@ -100,7 +103,13 @@ export function Studio() {
       const res = await fetch("/api/projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt, aspectRatio, showWatermark }),
+        body: JSON.stringify({
+          prompt,
+          aspectRatio,
+          showWatermark,
+          showSubtitles,
+          subtitleFont,
+        }),
       });
 
       const data = await res.json();
@@ -134,7 +143,7 @@ export function Studio() {
           </CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit}>
-          <CardContent className="flex flex-col gap-5">
+          <CardContent className="flex flex-col gap-5 pb-4">
             <div className="flex flex-col gap-2">
               <Label htmlFor="prompt">Topic / prompt</Label>
               <Textarea
@@ -185,6 +194,45 @@ export function Studio() {
                 disabled={Boolean(isRunning)}
               />
             </div>
+
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="subtitles">Subtitles</Label>
+                <p className="text-sm text-muted-foreground">
+                  Burn animated captions into the video
+                </p>
+              </div>
+              <Switch
+                id="subtitles"
+                checked={showSubtitles}
+                onCheckedChange={setShowSubtitles}
+                disabled={Boolean(isRunning)}
+              />
+            </div>
+
+            {showSubtitles && (
+              <div className="flex flex-col gap-2">
+                <Label>Subtitle font</Label>
+                <Select
+                  value={subtitleFont}
+                  onValueChange={setSubtitleFont}
+                  disabled={Boolean(isRunning)}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select font" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {SUBTITLE_FONTS.map((font) => (
+                        <SelectItem key={font.id} value={font.id}>
+                          {font.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
             {error && (
               <Alert variant="destructive">

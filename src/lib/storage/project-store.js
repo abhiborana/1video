@@ -3,7 +3,7 @@ import "server-only";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { nanoid } from "nanoid";
-import { createEmptyUsageSummary } from "@/lib/constants";
+import { createEmptyUsageSummary, DEFAULT_SUBTITLE_FONT } from "@/lib/constants";
 
 const DATA_ROOT = path.join(process.cwd(), "data", "projects");
 
@@ -66,7 +66,13 @@ export async function updateProject(projectId, updater) {
   return next;
 }
 
-export async function createProject({ prompt, aspectRatio, showWatermark = true }) {
+export async function createProject({
+  prompt,
+  aspectRatio,
+  showWatermark = true,
+  showSubtitles = true,
+  subtitleFont = DEFAULT_SUBTITLE_FONT,
+}) {
   const id = nanoid(12);
   const now = new Date().toISOString();
   const project = {
@@ -74,6 +80,8 @@ export async function createProject({ prompt, aspectRatio, showWatermark = true 
     prompt,
     aspectRatio,
     showWatermark,
+    showSubtitles,
+    subtitleFont,
     status: "created",
     error: null,
     failedStep: null,

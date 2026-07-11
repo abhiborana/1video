@@ -1,6 +1,6 @@
 import "server-only";
 
-import { ASPECT_RATIOS, FPS } from "@/lib/constants";
+import { ASPECT_RATIOS, DEFAULT_SUBTITLE_FONT, FPS } from "@/lib/constants";
 import { logPipeline } from "@/lib/logging/pipeline-logger";
 import {
   buildRenderScenes,
@@ -36,6 +36,8 @@ export async function renderVideo(projectId) {
     scenes,
     captions,
     showWatermark: project.showWatermark,
+    showSubtitles: project.showSubtitles !== false,
+    subtitleFont: project.subtitleFont ?? DEFAULT_SUBTITLE_FONT,
     aspectRatio: project.aspectRatio,
     width: aspect.width,
     height: aspect.height,

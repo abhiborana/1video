@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { DEFAULT_SUBTITLE_FONT, SUBTITLE_FONT_IDS } from "@/lib/constants";
 import { runPipeline } from "@/lib/pipeline/run";
 import { createProject, listProjects } from "@/lib/storage/project-store";
 
@@ -12,7 +13,13 @@ export async function GET() {
 
 export async function POST(request) {
   const body = await request.json();
-  const { prompt, aspectRatio = "16:9", showWatermark = true } = body;
+  const {
+    prompt,
+    aspectRatio = "16:9",
+    showWatermark = true,
+    showSubtitles = true,
+    subtitleFont = DEFAULT_SUBTITLE_FONT,
+  } = body;
 
   if (!prompt?.trim()) {
     return NextResponse.json({ error: "Prompt is required" }, { status: 400 });
@@ -22,10 +29,16 @@ export async function POST(request) {
     return NextResponse.json({ error: "Invalid aspect ratio" }, { status: 400 });
   }
 
+  const resolvedFont = SUBTITLE_FONT_IDS.includes(subtitleFont)
+    ? subtitleFont
+    : DEFAULT_SUBTITLE_FONT;
+
   const project = await createProject({
     prompt: prompt.trim(),
     aspectRatio,
     showWatermark: Boolean(showWatermark),
+    showSubtitles: Boolean(showSubtitles),
+    subtitleFont: resolvedFont,
   });
 
   runPipeline(project.id).catch(() => {

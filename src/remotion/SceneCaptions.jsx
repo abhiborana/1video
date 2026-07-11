@@ -5,9 +5,9 @@ import { useMemo } from "react";
 const SWITCH_CAPTIONS_EVERY_MS = 1200;
 const HIGHLIGHT_COLOR = "#FFE135";
 
-function CaptionPage({ page }) {
+function CaptionPage({ page, fontFamily }) {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, height } = useVideoConfig();
   const currentTimeMs = (frame / fps) * 1000;
   const absoluteTimeMs = page.startMs + currentTimeMs;
 
@@ -16,12 +16,13 @@ function CaptionPage({ page }) {
       style={{
         justifyContent: "flex-end",
         alignItems: "center",
-        paddingBottom: 120,
+        paddingBottom: Math.round(height * 0.22),
         pointerEvents: "none",
       }}
     >
       <div
         style={{
+          fontFamily,
           fontSize: 48,
           fontWeight: 800,
           whiteSpace: "pre",
@@ -49,7 +50,7 @@ function CaptionPage({ page }) {
   );
 }
 
-export function SceneCaptions({ captions }) {
+export function SceneCaptions({ captions, fontFamily }) {
   const { fps } = useVideoConfig();
 
   const { pages } = useMemo(() => {
@@ -79,7 +80,7 @@ export function SceneCaptions({ captions }) {
             durationInFrames={durationInFrames}
             layout="none"
           >
-            <CaptionPage page={page} />
+            <CaptionPage page={page} fontFamily={fontFamily} />
           </Sequence>
         );
       })}

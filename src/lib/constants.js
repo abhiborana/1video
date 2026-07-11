@@ -43,6 +43,19 @@ export function createEmptyUsageSummary() {
 export const ASSET_BATCH_SIZE = 4;
 export const ASSET_BATCH_DELAY_MS = 1500;
 
+/** Subtitle font choices exposed in the UI. `id` maps to a loaded font in src/remotion/fonts.js */
+export const SUBTITLE_FONTS = [
+  { id: "montserrat", label: "Montserrat" },
+  { id: "poppins", label: "Poppins" },
+  { id: "bebas", label: "Bebas Neue" },
+  { id: "anton", label: "Anton" },
+  { id: "oswald", label: "Oswald" },
+  { id: "roboto", label: "Roboto" },
+];
+
+export const SUBTITLE_FONT_IDS = SUBTITLE_FONTS.map((f) => f.id);
+export const DEFAULT_SUBTITLE_FONT = "montserrat";
+
 export const ASPECT_RATIOS = {
   "16:9": {
     width: 1920,

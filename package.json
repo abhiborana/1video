@@ -17,6 +17,7 @@
     "@remotion/bundler": "^4.0.486",
     "@remotion/captions": "^4.0.486",
     "@remotion/cli": "^4.0.486",
+    "@remotion/google-fonts": "4.0.486",
     "@remotion/media": "^4.0.486",
     "@remotion/renderer": "^4.0.486",
     "ai": "^7.0.18",

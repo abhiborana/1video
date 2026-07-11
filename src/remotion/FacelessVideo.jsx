@@ -1,10 +1,19 @@
 import { Audio } from "@remotion/media";
 import { AbsoluteFill, Series, staticFile } from "remotion";
+import { getSubtitleFontFamily } from "./fonts";
 import { SceneCaptions } from "./SceneCaptions";
 import { SceneSlide } from "./SceneSlide";
 import { Watermark } from "./Watermark";
 
-export function FacelessVideo({ scenes, captions, showWatermark }) {
+export function FacelessVideo({
+  scenes,
+  captions,
+  showWatermark,
+  showSubtitles = true,
+  subtitleFont,
+}) {
+  const fontFamily = getSubtitleFontFamily(subtitleFont);
+
   return (
     <AbsoluteFill style={{ backgroundColor: "#000" }}>
       <Series>
@@ -22,7 +31,9 @@ export function FacelessVideo({ scenes, captions, showWatermark }) {
           </Series.Sequence>
         ))}
       </Series>
-      <SceneCaptions captions={captions} />
+      {showSubtitles && (
+        <SceneCaptions captions={captions} fontFamily={fontFamily} />
+      )}
       <Watermark showWatermark={showWatermark} />
     </AbsoluteFill>
   );

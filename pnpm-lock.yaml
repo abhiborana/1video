@@ -23,6 +23,9 @@ importers:
       '@remotion/cli':
         specifier: ^4.0.486
         version: 4.0.486(@swc/helpers@0.5.15)(postcss@8.5.16)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@remotion/google-fonts':
+        specifier: 4.0.486
+        version: 4.0.486(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@remotion/media':
         specifier: ^4.0.486
         version: 4.0.486(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -880,6 +883,9 @@ packages:
     resolution: {integrity: sha512-+jgyAeVKkib57NprRdptbNsy5zygMHyzWsbG7TuHIfuoWGTxoGVfSePfolD+7CKkEhyfzozl+Wn1QGncnGXPDg==}
     cpu: [x64]
     os: [win32]
+
+  '@remotion/google-fonts@4.0.486':
+    resolution: {integrity: sha512-zPUn7pkMsOx9dpijJJrZAEX9fYDtb+fk5rmw9V1LsqTODoNPyI526qIllqYGOu3z4hHT6HhQNXmGmaj7QVqK3w==}
 
   '@remotion/licensing@4.0.486':
     resolution: {integrity: sha512-9viDTCmthh0LntxGQxKaArHPVW6wAc6FmoZfBNdIHfXoE9FCfhb+VXeJVhfx2Z6awPgu7vn93wstGBMussODOw==}
@@ -3506,6 +3512,13 @@ snapshots:
 
   '@remotion/compositor-win32-x64-msvc@4.0.486':
     optional: true
+
+  '@remotion/google-fonts@4.0.486(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
+    dependencies:
+      remotion: 4.0.486(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+    transitivePeerDependencies:
+      - react
+      - react-dom
 
   '@remotion/licensing@4.0.486': {}
 
