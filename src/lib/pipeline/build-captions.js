@@ -1,6 +1,6 @@
 import "server-only";
 
-import { writeFile } from "node:fs/promises";
+import { writeFile, access } from "node:fs/promises";
 import { FPS } from "@/lib/constants";
 import { logPipeline } from "@/lib/logging/pipeline-logger";
 import { getCaptionsPath, getSceneDir, readProject } from "@/lib/storage/project-store";
@@ -9,7 +9,24 @@ function splitWords(text) {
   return text.trim().split(/\s+/).filter(Boolean);
 }
 
-export async function buildCaptions(projectId) {
+async function fileExists(filePath) {
+  try {
+    await access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function buildCaptions(projectId, { force = false } = {}) {
+  if (!force && (await fileExists(getCaptionsPath(projectId)))) {
+    await logPipeline(projectId, {
+      step: "captions",
+      message: "Captions already exist, skipping",
+    });
+    return readCaptions(projectId);
+  }
+
   await logPipeline(projectId, { step: "captions", message: "Building captions" });
 
   const project = await readProject(projectId);

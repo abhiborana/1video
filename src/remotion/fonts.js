@@ -4,7 +4,8 @@ import { loadFont as loadBebasNeue } from "@remotion/google-fonts/BebasNeue";
 import { loadFont as loadAnton } from "@remotion/google-fonts/Anton";
 import { loadFont as loadOswald } from "@remotion/google-fonts/Oswald";
 import { loadFont as loadRoboto } from "@remotion/google-fonts/Roboto";
-import { DEFAULT_SUBTITLE_FONT } from "@/lib/constants";
+
+const DEFAULT_SUBTITLE_FONT = "montserrat";
 
 const { fontFamily: montserrat } = loadMontserrat();
 const { fontFamily: poppins } = loadPoppins();

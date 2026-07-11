@@ -1,5 +1,6 @@
 "use client";
 
+import { ProjectList } from "@/components/studio/ProjectList";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -24,45 +25,14 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { DEFAULT_SUBTITLE_FONT, SUBTITLE_FONTS } from "@/lib/constants";
+import {
+  getProgressValue,
+  isProjectInProgress,
+  isResumable,
+  STATUS_LABELS,
+} from "@/lib/project-progress";
 import { cn } from "@/lib/utils";
 import { useCallback, useEffect, useState } from "react";
-
-const STATUS_LABELS = {
-  created: "Starting…",
-  script_generating: "Writing script",
-  script_ready: "Script ready",
-  assets_generating: "Generating images & audio",
-  assets_ready: "Assets ready",
-  rendering: "Rendering video",
-  completed: "Complete",
-  failed: "Failed",
-};
-
-function getProgressValue(project) {
-  if (!project) return 0;
-  const statusOrder = [
-    "created",
-    "script_generating",
-    "script_ready",
-    "assets_generating",
-    "assets_ready",
-    "rendering",
-    "completed",
-  ];
-  const idx = statusOrder.indexOf(project.status);
-  if (idx === -1) return project.status === "failed" ? 0 : 0;
-
-  let base = (idx / (statusOrder.length - 1)) * 100;
-
-  if (project.status === "assets_generating" && project.scenes?.length) {
-    const done = project.scenes.filter((s) => s.status === "done").length;
-    const sceneProgress =
-      (done / project.scenes.length) * (100 / (statusOrder.length - 1));
-    base = (3 / (statusOrder.length - 1)) * 100 + sceneProgress;
-  }
-
-  return Math.min(100, Math.round(base));
-}
 
 export function Studio() {
   const [prompt, setPrompt] = useState("");
@@ -71,8 +41,11 @@ export function Studio() {
   const [showSubtitles, setShowSubtitles] = useState(true);
   const [subtitleFont, setSubtitleFont] = useState(DEFAULT_SUBTITLE_FONT);
   const [submitting, setSubmitting] = useState(false);
+  const [selectedProjectId, setSelectedProjectId] = useState(null);
   const [project, setProject] = useState(null);
   const [error, setError] = useState(null);
+  const [resumingId, setResumingId] = useState(null);
+  const [listRefreshKey, setListRefreshKey] = useState(0);
 
   const pollProject = useCallback(async (id) => {
     const res = await fetch(`/api/projects/${id}`);
@@ -82,17 +55,50 @@ export function Studio() {
   }, []);
 
   useEffect(() => {
-    if (!project?.id) return undefined;
-    if (project.status === "completed" || project.status === "failed")
+    if (!selectedProjectId) {
+      setProject(null);
       return undefined;
+    }
+
+    let cancelled = false;
+
+    async function load() {
+      const data = await pollProject(selectedProjectId);
+      if (!cancelled && data) setProject(data);
+    }
+
+    load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedProjectId, pollProject]);
+
+  useEffect(() => {
+    if (!selectedProjectId || !project) return undefined;
+
+    const shouldPoll =
+      project.pipelineActive ||
+      (isProjectInProgress(project) && !project.stalled);
+
+    if (!shouldPoll) return undefined;
 
     const interval = setInterval(async () => {
-      const updated = await pollProject(project.id);
-      if (updated) setProject(updated);
+      const updated = await pollProject(selectedProjectId);
+      if (updated) {
+        setProject(updated);
+        if (
+          updated.status === "completed" ||
+          updated.status === "failed" ||
+          updated.stalled
+        ) {
+          setListRefreshKey((k) => k + 1);
+        }
+      }
     }, 2000);
 
     return () => clearInterval(interval);
-  }, [project?.id, project?.status, pollProject]);
+  }, [selectedProjectId, project, pollProject]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -115,7 +121,9 @@ export function Studio() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Failed to create project");
 
+      setSelectedProjectId(data.project.id);
       setProject(data.project);
+      setListRefreshKey((k) => k + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -123,11 +131,37 @@ export function Studio() {
     }
   }
 
+  async function handleResume(projectId) {
+    setResumingId(projectId);
+    setError(null);
+
+    try {
+      const res = await fetch(`/api/projects/${projectId}/resume`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Failed to resume project");
+
+      setSelectedProjectId(projectId);
+      setProject(data.project);
+      setListRefreshKey((k) => k + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to resume");
+    } finally {
+      setResumingId(null);
+    }
+  }
+
   const isRunning =
-    project && !["completed", "failed"].includes(project.status);
+    project &&
+    (project.pipelineActive ||
+      (isProjectInProgress(project) && !project.stalled));
+
+  const canResumeSelected =
+    project && isResumable(project) && !project.pipelineActive;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-12">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-12">
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold tracking-tight">1video</h1>
         <p className="text-muted-foreground">
@@ -153,7 +187,7 @@ export function Studio() {
                 onChange={(e) => setPrompt(e.target.value)}
                 rows={4}
                 required
-                disabled={Boolean(isRunning)}
+                disabled={Boolean(isRunning && selectedProjectId)}
               />
             </div>
 
@@ -162,7 +196,7 @@ export function Studio() {
               <Select
                 value={aspectRatio}
                 onValueChange={setAspectRatio}
-                disabled={Boolean(isRunning)}
+                disabled={Boolean(isRunning && selectedProjectId)}
               >
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select aspect ratio" />
@@ -191,7 +225,7 @@ export function Studio() {
                 id="watermark"
                 checked={showWatermark}
                 onCheckedChange={setShowWatermark}
-                disabled={Boolean(isRunning)}
+                disabled={Boolean(isRunning && selectedProjectId)}
               />
             </div>
 
@@ -206,7 +240,7 @@ export function Studio() {
                 id="subtitles"
                 checked={showSubtitles}
                 onCheckedChange={setShowSubtitles}
-                disabled={Boolean(isRunning)}
+                disabled={Boolean(isRunning && selectedProjectId)}
               />
             </div>
 
@@ -216,7 +250,7 @@ export function Studio() {
                 <Select
                   value={subtitleFont}
                   onValueChange={setSubtitleFont}
-                  disabled={Boolean(isRunning)}
+                  disabled={Boolean(isRunning && selectedProjectId)}
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select font" />
@@ -242,44 +276,84 @@ export function Studio() {
             )}
           </CardContent>
           <CardFooter>
-            <Button type="submit" disabled={submitting || Boolean(isRunning)}>
-              {submitting
-                ? "Starting…"
-                : isRunning
-                  ? "Generating…"
-                  : "Generate video"}
+            <Button type="submit" disabled={submitting}>
+              {submitting ? "Starting…" : "Generate video"}
             </Button>
           </CardFooter>
         </form>
       </Card>
 
+      <div className="flex flex-col gap-4">
+        <div>
+          <h2 className="text-xl font-semibold">Your projects</h2>
+          <p className="text-sm text-muted-foreground">
+            All local generations — click a card to view details or resume.
+          </p>
+        </div>
+        <ProjectList
+          selectedProjectId={selectedProjectId}
+          onSelectProject={setSelectedProjectId}
+          onResumeProject={handleResume}
+          resumingId={resumingId}
+          refreshKey={listRefreshKey}
+        />
+      </div>
+
       {project && (
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between gap-4">
-              <CardTitle>Progress</CardTitle>
-              <Badge
-                variant={
-                  project.status === "failed" ? "destructive" : "secondary"
-                }
-              >
-                {STATUS_LABELS[project.status] ?? project.status}
-              </Badge>
+              <CardTitle>Project details</CardTitle>
+              <div className="flex items-center gap-2">
+                {canResumeSelected && (
+                  <Button
+                    size="sm"
+                    disabled={resumingId === project.id}
+                    onClick={() => handleResume(project.id)}
+                  >
+                    Resume
+                  </Button>
+                )}
+                <Badge
+                  variant={
+                    project.status === "failed" ? "destructive" : "secondary"
+                  }
+                >
+                  {STATUS_LABELS[project.status] ?? project.status}
+                </Badge>
+              </div>
             </div>
-            <CardDescription className="truncate">
-              {project.prompt}
-            </CardDescription>
+            <CardDescription className="truncate">{project.prompt}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <Progress value={getProgressValue(project)} />
 
+            {project.stalled && (
+              <Alert>
+                <AlertTitle>Generation interrupted</AlertTitle>
+                <AlertDescription>
+                  This project stopped at &ldquo;
+                  {STATUS_LABELS[project.status] ?? project.status}&rdquo; and is
+                  no longer running (the server may have restarted). Click
+                  Resume to continue from where it left off.
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {project.pipelineActive && (
+              <p className="text-sm text-primary">Pipeline running…</p>
+            )}
+
             {project.scenes?.length > 0 && (
               <div className="flex flex-col gap-2">
-                <p className="text-sm font-medium">Scenes</p>
-                <ul className="flex flex-col gap-1">
+                <p className="text-sm font-medium">
+                  Scenes ({project.scenes.filter((s) => s.status === "done").length}/
+                  {project.scenes.length} done)
+                </p>
+                <ul className="flex max-h-64 flex-col gap-1 overflow-y-auto">
                   {project.scenes.map((scene, i) => (
                     <li
-                      key={`scene-${scene.narration}`}
+                      key={`scene-${i}-${scene.narration?.slice(0, 20)}`}
                       className="flex items-center justify-between gap-2 text-sm text-muted-foreground"
                     >
                       <span className="truncate">

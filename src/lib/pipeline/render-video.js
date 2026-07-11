@@ -21,7 +21,7 @@ import path from "node:path";
 const COMPOSITION_ID = "FacelessVideo";
 
 export async function renderVideo(projectId) {
-  await updateProject(projectId, { status: "rendering" });
+  await updateProject(projectId, { status: "rendering", renderProgress: 0 });
 
   await logPipeline(projectId, { step: "rendering", message: "Starting video render" });
 
@@ -64,13 +64,28 @@ export async function renderVideo(projectId) {
   await mkdir(path.dirname(outputPath), { recursive: true });
 
   const renderStartedAt = performance.now();
+  let lastPersistedAt = 0;
+  let lastPersistedProgress = 0;
+
   await renderMedia({
     composition,
     serveUrl,
     codec: "h264",
     outputLocation: outputPath,
     inputProps,
+    onProgress: ({ progress }) => {
+      const now = performance.now();
+      // Throttle writes: persist at most ~every 1s or on a >=2% jump.
+      if (now - lastPersistedAt < 1000 && progress - lastPersistedProgress < 0.02) {
+        return;
+      }
+      lastPersistedAt = now;
+      lastPersistedProgress = progress;
+      updateProject(projectId, { renderProgress: progress }).catch(() => {});
+    },
   });
+
+  await updateProject(projectId, { renderProgress: 1 });
 
   await logPipeline(projectId, {
     step: "rendering",

@@ -7,6 +7,7 @@ import { generateSceneSpeech } from "@/lib/ai/speech";
 import { getAudioDurationFromFile } from "@/lib/audio/get-duration";
 import { ASSET_BATCH_DELAY_MS, ASSET_BATCH_SIZE } from "@/lib/constants";
 import { logPipeline } from "@/lib/logging/pipeline-logger";
+import { reconcileScenes } from "@/lib/pipeline/reconcile-scenes";
 import {
   getSceneDir,
   readProject,
@@ -221,18 +222,31 @@ async function processSceneBatch({ projectId, batch, aspectRatio, batchIndex, to
 }
 
 export async function generateAssets(projectId) {
+  await reconcileScenes(projectId);
   const project = await readProject(projectId);
 
-  await updateProject(projectId, { status: "assets_generating" });
+  const pendingEntries = project.scenes
+    .map((scene, index) => ({ index, scene }))
+    .filter(({ scene }) => scene.status !== "done");
+
+  if (pendingEntries.length === 0) {
+    await updateProject(projectId, { status: "assets_ready" });
+    await logPipeline(projectId, {
+      step: "assets_ready",
+      message: "All scene assets already complete",
+    });
+    return;
+  }
+
+  await updateProject(projectId, { status: "assets_generating", error: null, failedStep: null });
 
   await logPipeline(projectId, {
     step: "assets_generating",
-    message: `Starting asset generation for ${project.scenes.length} scenes`,
-    meta: { batchSize: ASSET_BATCH_SIZE },
+    message: `Starting asset generation for ${pendingEntries.length} remaining scenes (${project.scenes.length} total)`,
+    meta: { batchSize: ASSET_BATCH_SIZE, pending: pendingEntries.length },
   });
 
-  const sceneEntries = project.scenes.map((scene, index) => ({ index, scene }));
-  const batches = chunkArray(sceneEntries, ASSET_BATCH_SIZE);
+  const batches = chunkArray(pendingEntries, ASSET_BATCH_SIZE);
 
   for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
     await processSceneBatch({

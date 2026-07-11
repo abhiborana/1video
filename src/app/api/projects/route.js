@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { DEFAULT_SUBTITLE_FONT, SUBTITLE_FONT_IDS } from "@/lib/constants";
-import { runPipeline } from "@/lib/pipeline/run";
+import { getActivePipelineIds, runPipeline } from "@/lib/pipeline/run";
 import { createProject, listProjects } from "@/lib/storage/project-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const projects = await listProjects();
+  const projects = await listProjects({ pipelineActiveIds: getActivePipelineIds() });
   return NextResponse.json({ projects });
 }
 
